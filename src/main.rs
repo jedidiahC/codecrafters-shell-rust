@@ -7,11 +7,16 @@ fn main() {
         print!("$ ");
         io::stdout().flush().unwrap();
 
-        let mut command = String::new();
-        stdin().read_line(&mut command);
+        let mut raw_command = String::new();
+        stdin().read_line(&mut raw_command).unwrap();
+        let command = raw_command.trim();
+
+        if command == "exit" {
+            break;
+        }
 
         // Eval & Print
-        println!("{}: command not found", command.trim());
+        println!("{}: command not found", command);
     }
 
     io::stdout().flush().unwrap();
