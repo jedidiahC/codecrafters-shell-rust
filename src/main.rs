@@ -42,7 +42,7 @@ fn main() {
             if recognized_commands.contains(command_arg) {
                 println!("{} is a shell builtin", command_arg)
             } else {
-                println!("{}: command not found", command_arg);
+                println!("{}: not found", command_arg);
             }
         } else {
             println!("{}: command not found", command);
