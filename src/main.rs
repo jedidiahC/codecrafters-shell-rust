@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 #[allow(unused_imports)]
 use std::io::{self, Write, stdin};
 
@@ -11,6 +12,12 @@ fn parse_input(raw_input: &String) -> (String, Vec<String>) {
 }
 
 fn main() {
+    let mut recognized_commands: HashSet<&str> = HashSet::new();
+
+    recognized_commands.insert("exit");
+    recognized_commands.insert("echo");
+    recognized_commands.insert("type");
+
     loop {
         // Read
         print!("$ ");
@@ -28,6 +35,15 @@ fn main() {
 
         if command == "echo" {
             println!("{}", args.join(" "));
+        } else if command == "type" {
+            let joined_args = args.join(" ");
+            let command_arg = joined_args.trim();
+
+            if recognized_commands.contains(command_arg) {
+                println!("{} is a shell builtin", command_arg)
+            } else {
+                println!("{}: command not found", command_arg);
+            }
         } else {
             println!("{}: command not found", command);
         }
