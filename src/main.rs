@@ -1,6 +1,7 @@
-use std::collections::HashSet;
 #[allow(unused_imports)]
 use std::io::{self, Write, stdin};
+use std::{collections::HashSet, env};
+use std::{fs, os::unix::fs::PermissionsExt};
 
 // Parses the user's raw input, returning the command and arguments.
 fn parse_input(raw_input: &String) -> (String, Vec<String>) {
@@ -9,6 +10,34 @@ fn parse_input(raw_input: &String) -> (String, Vec<String>) {
     let args: Vec<String> = parts[1..].iter().map(|s| s.trim().to_string()).collect();
 
     (command, args)
+}
+
+// Find file path in PATH to command
+fn find_command_file_path(command: &str) -> Option<String> {
+    // Check ENV path directories for command.
+    if let Ok(path) = env::var("PATH") {
+        for directory in env::split_paths(&path) {
+            for entry_result in fs::read_dir(&directory).unwrap() {
+                if let Ok(entry) = entry_result {
+                    let entry_path = entry.path();
+                    if entry_path.is_file() && entry_path.file_name().unwrap() == command {
+                        // Check if the file has execute permissions. (Unix)
+                        let file_metadata = fs::metadata(&entry_path).unwrap();
+                        let permissions = file_metadata.permissions();
+
+                        let mode = permissions.mode();
+                        // Check if execute flag is set in owner, group, or others
+                        // 0o111 is the hexal represenation of binary 000 001 001 001
+                        if mode & 0o111 != 0 {
+                            return Some(entry_path.to_str().unwrap().to_string());
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    None
 }
 
 fn main() {
@@ -41,6 +70,8 @@ fn main() {
 
             if recognized_commands.contains(command_arg) {
                 println!("{} is a shell builtin", command_arg)
+            } else if let Some(command_file_path) = find_command_file_path(command_arg) {
+                println!("{} is {}", command_arg, command_file_path);
             } else {
                 println!("{}: not found", command_arg);
             }
