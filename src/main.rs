@@ -42,8 +42,7 @@ fn find_command_file_path(command: &str) -> Option<String> {
 }
 
 fn run_command(command: &str, args: Vec<String>) -> Option<String> {
-    if let Some(command_file_path) = find_command_file_path(command) {
-        let output = Command::new(command_file_path).args(args).output().unwrap();
+    if let Ok(output) = Command::new(command).args(args).output() {
         return Some(String::from_utf8_lossy(&output.stdout).to_string());
     } else {
         return None;
