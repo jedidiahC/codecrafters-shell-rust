@@ -1,5 +1,6 @@
 #[allow(unused_imports)]
 use std::io::{self, Write, stdin};
+use std::process::Command;
 use std::{collections::HashSet, env};
 use std::{fs, os::unix::fs::PermissionsExt};
 
@@ -40,6 +41,15 @@ fn find_command_file_path(command: &str) -> Option<String> {
     None
 }
 
+fn run_command(command: &str, args: Vec<String>) -> Option<String> {
+    if let Some(command_file_path) = find_command_file_path(command) {
+        let output = Command::new(command_file_path).args(args).output().unwrap();
+        return Some(String::from_utf8_lossy(&output.stdout).to_string());
+    } else {
+        return None;
+    }
+}
+
 fn main() {
     let mut recognized_commands: HashSet<&str> = HashSet::new();
 
@@ -75,6 +85,8 @@ fn main() {
             } else {
                 println!("{}: not found", command_arg);
             }
+        } else if let Some(command_output) = run_command(&command, args) {
+            print!("{}", command_output);
         } else {
             println!("{}: command not found", command);
         }
