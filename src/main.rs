@@ -58,6 +58,7 @@ fn main() {
 
     recognized_commands.insert("exit");
     recognized_commands.insert("echo");
+    recognized_commands.insert("pwd");
     recognized_commands.insert("type");
 
     loop {
