@@ -49,6 +49,10 @@ fn run_command(command: &str, args: Vec<String>) -> Option<String> {
     }
 }
 
+fn handle_pwd_command() {
+    println!("{}", env::current_dir().unwrap().display());
+}
+
 fn main() {
     let mut recognized_commands: HashSet<&str> = HashSet::new();
 
@@ -84,6 +88,8 @@ fn main() {
             } else {
                 println!("{}: not found", command_arg);
             }
+        } else if command == "pwd" {
+            handle_pwd_command();
         } else if let Some(command_output) = run_command(&command, args) {
             print!("{}", command_output);
         } else {
