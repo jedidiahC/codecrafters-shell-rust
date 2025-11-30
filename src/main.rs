@@ -49,6 +49,19 @@ fn run_command(command: &str, args: Vec<String>) -> Option<String> {
     }
 }
 
+fn handle_type_command(args: Vec<String>, recognized_commands: &HashSet<&str>) {
+    let joined_args = args.join(" ");
+    let command_arg = joined_args.trim();
+
+    if recognized_commands.contains(command_arg) {
+        println!("{} is a shell builtin", command_arg)
+    } else if let Some(command_file_path) = find_command_file_path(command_arg) {
+        println!("{} is {}", command_arg, command_file_path);
+    } else {
+        println!("{}: not found", command_arg);
+    }
+}
+
 fn handle_pwd_command() {
     println!("{}", env::current_dir().unwrap().display());
 }
@@ -79,16 +92,7 @@ fn main() {
         if command == "echo" {
             println!("{}", args.join(" "));
         } else if command == "type" {
-            let joined_args = args.join(" ");
-            let command_arg = joined_args.trim();
-
-            if recognized_commands.contains(command_arg) {
-                println!("{} is a shell builtin", command_arg)
-            } else if let Some(command_file_path) = find_command_file_path(command_arg) {
-                println!("{} is {}", command_arg, command_file_path);
-            } else {
-                println!("{}: not found", command_arg);
-            }
+            handle_type_command(args, &recognized_commands);
         } else if command == "pwd" {
             handle_pwd_command();
         } else if let Some(command_output) = run_command(&command, args) {
