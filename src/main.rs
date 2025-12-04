@@ -67,10 +67,15 @@ fn handle_pwd_command() {
 }
 
 fn handle_cd_command(args: Vec<String>) {
-    // Handle relative path
-    // Handle absolute path
     let path = args.join("");
-    if let Err(_err) = std::env::set_current_dir(&path) {
+
+    let target_path = if path == "~" {
+        &env::var("HOME").unwrap()
+    } else {
+        &path
+    };
+
+    if let Err(_err) = std::env::set_current_dir(target_path) {
         println!("cd: {}: No such file or directory", &path);
     }
 }
