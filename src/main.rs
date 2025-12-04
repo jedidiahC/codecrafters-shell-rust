@@ -66,6 +66,15 @@ fn handle_pwd_command() {
     println!("{}", env::current_dir().unwrap().display());
 }
 
+fn handle_cd_command(args: Vec<String>) {
+    // Handle relative path
+    // Handle absolute path
+    let path = args.join("");
+    if let Err(_err) = std::env::set_current_dir(&path) {
+        println!("cd: {}: No such file or directory", &path);
+    }
+}
+
 fn main() {
     let mut recognized_commands: HashSet<&str> = HashSet::new();
 
@@ -95,6 +104,8 @@ fn main() {
             handle_type_command(args, &recognized_commands);
         } else if command == "pwd" {
             handle_pwd_command();
+        } else if command == "cd" {
+            handle_cd_command(args);
         } else if let Some(command_output) = run_command(&command, args) {
             print!("{}", command_output);
         } else {
