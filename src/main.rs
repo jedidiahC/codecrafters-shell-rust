@@ -16,24 +16,38 @@ fn parse_input(raw_input: &String) -> (String, Vec<String>) {
 // Find file path in PATH to command
 fn find_command_file_path(command: &str) -> Option<String> {
     // Check ENV path directories for command.
-    if let Ok(path) = env::var("PATH") {
-        for directory in env::split_paths(&path) {
-            for entry_result in fs::read_dir(&directory).unwrap() {
-                if let Ok(entry) = entry_result {
-                    let entry_path = entry.path();
-                    if entry_path.is_file() && entry_path.file_name().unwrap() == command {
-                        // Check if the file has execute permissions. (Unix)
-                        let file_metadata = fs::metadata(&entry_path).unwrap();
-                        let permissions = file_metadata.permissions();
+    let path = env::var("PATH").ok()?;
 
-                        let mode = permissions.mode();
-                        // Check if execute flag is set in owner, group, or others
-                        // 0o111 is the hexal represenation of binary 000 001 001 001
-                        if mode & 0o111 != 0 {
-                            return Some(entry_path.to_str().unwrap().to_string());
-                        }
-                    }
-                }
+    for directory in env::split_paths(&path) {
+        // Skip directories we can't read
+        let Ok(entries) = fs::read_dir(&directory) else {
+            continue;
+        };
+
+        // .flatten() filters out any read errors automatically
+        for entry in entries.flatten() {
+            let entry_path = entry.path();
+
+            // Skip non-files
+            if !entry_path.is_file() {
+                continue;
+            }
+
+            // Skip files that don't match the command name
+            if entry_path.file_name()? != command {
+                continue;
+            }
+
+            // Check if the file has execute permissions (Unix)
+            let Ok(metadata) = fs::metadata(&entry_path) else {
+                continue;
+            };
+
+            let mode = metadata.permissions().mode();
+            // Check if execute flag is set in owner, group, or others
+            // 0o111 is the octal representation of binary 001 001 001
+            if mode & 0o111 != 0 {
+                return entry_path.to_str().map(|s| s.to_string());
             }
         }
     }
