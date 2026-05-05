@@ -36,7 +36,7 @@ fn parse_input(raw_input: &String) -> (String, Vec<String>) {
         }
 
         // If in quote mode, treat all characters literally
-        if is_in_quote_mode {
+        if is_in_quote_mode || !c.is_whitespace() {
             if should_create_new_arg {
                 if let Some(current_arg) = &current_arg_option {
                     parsed_args.push(current_arg.clone());
@@ -51,22 +51,7 @@ fn parse_input(raw_input: &String) -> (String, Vec<String>) {
             continue;
         }
 
-        if c.is_whitespace() {
-            should_create_new_arg = true;
-            continue;
-        }
-
-        if should_create_new_arg {
-            if let Some(current_arg) = &current_arg_option {
-                parsed_args.push(current_arg.clone());
-            }
-            current_arg_option = Some(String::new());
-            should_create_new_arg = false;
-        }
-
-        if let Some(current_arg) = &mut current_arg_option {
-            current_arg.push(c);
-        }
+        should_create_new_arg = true;
     }
 
     if let Some(current_arg) = current_arg_option {
