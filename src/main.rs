@@ -7,8 +7,75 @@ use std::{fs, os::unix::fs::PermissionsExt};
 // Parses the user's raw input, returning the command and arguments.
 fn parse_input(raw_input: &String) -> (String, Vec<String>) {
     let parts: Vec<&str> = raw_input.split(" ").collect();
+
+    // We take the first text up to the first whitespace as the command
     let command = parts[0].trim().to_string();
-    let args: Vec<String> = parts[1..].iter().map(|s| s.trim().to_string()).collect();
+
+    // Get Args
+    /*
+     * Parse single quotes.
+     * 1. Characters inside single quotes lose their meaning and are treated as normal characters.
+     * 2. Consecutive white spaces within quotes are preserved.
+     * 3. Quoted strings next to each other form a single argument.
+     */
+    let raw_all_args_str = parts[1..].join(" ");
+
+    let mut parsed_args: Vec<String> = Vec::new();
+
+    // walk each character in raw_all_args_str, building a new set of arguments.
+    // when encountering first quote, enter quote mode
+    // Encountering space if not in quoted mode, sets a flag to add a new arg upon next normal character
+    let mut is_in_quote_mode = false;
+    let mut should_create_new_arg = true;
+    let mut current_arg_option: Option<String> = None;
+
+    for c in raw_all_args_str.chars() {
+        if c == '\'' {
+            is_in_quote_mode = !is_in_quote_mode;
+            continue;
+        }
+
+        // If in quote mode, treat all characters literally
+        if is_in_quote_mode {
+            if should_create_new_arg {
+                if let Some(current_arg) = &current_arg_option {
+                    parsed_args.push(current_arg.clone());
+                }
+                current_arg_option = Some(String::new());
+                should_create_new_arg = false;
+            }
+
+            if let Some(current_arg) = &mut current_arg_option {
+                current_arg.push(c);
+            }
+            continue;
+        }
+
+        if c.is_whitespace() {
+            should_create_new_arg = true;
+            continue;
+        }
+
+        if should_create_new_arg {
+            if let Some(current_arg) = &current_arg_option {
+                parsed_args.push(current_arg.clone());
+            }
+            current_arg_option = Some(String::new());
+            should_create_new_arg = false;
+        }
+
+        if let Some(current_arg) = &mut current_arg_option {
+            current_arg.push(c);
+        }
+    }
+
+    if let Some(current_arg) = current_arg_option {
+        if !current_arg.is_empty() {
+            parsed_args.push(current_arg.clone());
+        }
+    }
+
+    let args: Vec<String> = parsed_args.clone();
 
     (command, args)
 }
@@ -61,6 +128,11 @@ fn run_command(command: &str, args: Vec<String>) -> Option<String> {
     } else {
         return None;
     }
+}
+
+fn handle_echo_command(args: Vec<String>) {
+    // Strip surrounding brackets
+    println!("{}", args.join(" "));
 }
 
 fn handle_type_command(args: Vec<String>, recognized_commands: &HashSet<&str>) {
@@ -118,7 +190,7 @@ fn main() {
         }
 
         if command == "echo" {
-            println!("{}", args.join(" "));
+            handle_echo_command(args);
         } else if command == "type" {
             handle_type_command(args, &recognized_commands);
         } else if command == "pwd" {
