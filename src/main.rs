@@ -4,6 +4,12 @@ use std::process::Command;
 use std::{collections::HashSet, env};
 use std::{fs, os::unix::fs::PermissionsExt};
 
+enum QuoteMode {
+    None,
+    Single,
+    Double,
+}
+
 // Parses the user's raw input, returning the command and arguments.
 fn parse_input(raw_input: &String) -> (String, Vec<String>) {
     let parts: Vec<&str> = raw_input.split(" ").collect();
@@ -25,33 +31,51 @@ fn parse_input(raw_input: &String) -> (String, Vec<String>) {
     // walk each character in raw_all_args_str, building a new set of arguments.
     // when encountering first quote, enter quote mode
     // Encountering space if not in quoted mode, sets a flag to add a new arg upon next normal character
-    let mut is_in_quote_mode = false;
+    let mut quote_mode = QuoteMode::None;
     let mut should_create_new_arg = true;
     let mut current_arg_option: Option<String> = None;
 
     for c in raw_all_args_str.chars() {
-        if c == '\'' {
-            is_in_quote_mode = !is_in_quote_mode;
-            continue;
-        }
-
-        // If in quote mode, treat all characters literally
-        if is_in_quote_mode || !c.is_whitespace() {
-            if should_create_new_arg {
-                if let Some(current_arg) = &current_arg_option {
-                    parsed_args.push(current_arg.clone());
+        if c == '\'' || c == '"' {
+            if let QuoteMode::None = quote_mode {
+                if c == '\'' {
+                    quote_mode = QuoteMode::Single
+                } else {
+                    quote_mode = QuoteMode::Double
                 }
-                current_arg_option = Some(String::new());
-                should_create_new_arg = false;
-            }
+                continue;
+            } else {
+                let should_exit_quote_mode = match quote_mode {
+                    QuoteMode::Single => c == '\'',
+                    QuoteMode::Double => c == '"',
+                    QuoteMode::None => false,
+                };
 
-            if let Some(current_arg) = &mut current_arg_option {
-                current_arg.push(c);
+                if should_exit_quote_mode {
+                    quote_mode = QuoteMode::None;
+                    continue;
+                }
             }
+        }
+
+        // If whitespace and not in quote mode, enable create new arg flag.
+        if matches!(quote_mode, QuoteMode::None) && c.is_whitespace() {
+            should_create_new_arg = true;
             continue;
         }
 
-        should_create_new_arg = true;
+        // Treat as literal character.
+        if should_create_new_arg {
+            if let Some(current_arg) = &current_arg_option {
+                parsed_args.push(current_arg.clone());
+            }
+            current_arg_option = Some(String::new());
+            should_create_new_arg = false;
+        }
+
+        if let Some(current_arg) = &mut current_arg_option {
+            current_arg.push(c);
+        }
     }
 
     if let Some(current_arg) = current_arg_option {
