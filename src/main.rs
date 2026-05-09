@@ -8,7 +8,6 @@ enum RawArgParseMode {
     None,
     SingleQuote,
     DoubleQuote,
-    Escaped,
 }
 
 // Parses the user's raw input, returning the command and arguments.
@@ -33,6 +32,7 @@ fn parse_input(raw_input: &String) -> (String, Vec<String>) {
     // when encountering first quote, enter quote mode
     // Encountering space if not in quoted mode, sets a flag to add a new arg upon next normal character
     let mut mode = RawArgParseMode::None;
+    let mut is_escaped = false;
     let mut should_create_new_arg = true;
     let mut current_arg_option: Option<String> = None;
 
@@ -56,23 +56,31 @@ fn parse_input(raw_input: &String) -> (String, Vec<String>) {
 
         // In Double Quote mode
         if let RawArgParseMode::DoubleQuote = mode {
-            if c == '"' {
-                mode = RawArgParseMode::None;
-                continue;
+            if !is_escaped {
+                if c == '\\' {
+                    is_escaped = true;
+                    continue;
+                }
+
+                if c == '"' {
+                    mode = RawArgParseMode::None;
+                    continue;
+                }
             }
+
             treat_as_literal = true;
         }
 
         // In Escaped Mode
-        if let RawArgParseMode::Escaped = mode {
+        if is_escaped {
             treat_as_literal = true;
-            mode = RawArgParseMode::None
+            is_escaped = false;
         }
 
         // Handle special characters
         if !treat_as_literal {
             if c == '\\' {
-                mode = RawArgParseMode::Escaped;
+                is_escaped = true;
                 continue;
             }
 
