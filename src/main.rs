@@ -4,10 +4,11 @@ use std::process::Command;
 use std::{collections::HashSet, env};
 use std::{fs, os::unix::fs::PermissionsExt};
 
-enum QuoteMode {
+enum RawArgParseMode {
     None,
-    Single,
-    Double,
+    SingleQuote,
+    DoubleQuote,
+    Escaped,
 }
 
 // Parses the user's raw input, returning the command and arguments.
@@ -31,37 +32,64 @@ fn parse_input(raw_input: &String) -> (String, Vec<String>) {
     // walk each character in raw_all_args_str, building a new set of arguments.
     // when encountering first quote, enter quote mode
     // Encountering space if not in quoted mode, sets a flag to add a new arg upon next normal character
-    let mut quote_mode = QuoteMode::None;
+    let mut mode = RawArgParseMode::None;
     let mut should_create_new_arg = true;
     let mut current_arg_option: Option<String> = None;
 
-    for c in raw_all_args_str.chars() {
-        if c == '\'' || c == '"' {
-            if let QuoteMode::None = quote_mode {
-                if c == '\'' {
-                    quote_mode = QuoteMode::Single
-                } else {
-                    quote_mode = QuoteMode::Double
-                }
-                continue;
-            } else {
-                let should_exit_quote_mode = match quote_mode {
-                    QuoteMode::Single => c == '\'',
-                    QuoteMode::Double => c == '"',
-                    QuoteMode::None => false,
-                };
+    // Cases:
+    // 1. Quote mode or escaped character -> treat all characters as literal
+    // 2. Not quote mode or not escaped character
+    //      2a. is special character -> trigger mode
+    //      2b. not special character -> treat as literal
 
-                if should_exit_quote_mode {
-                    quote_mode = QuoteMode::None;
-                    continue;
-                }
+    for c in raw_all_args_str.chars() {
+        let mut treat_as_literal = false;
+
+        // In Single Quote mode
+        if let RawArgParseMode::SingleQuote = mode {
+            if c == '\'' {
+                mode = RawArgParseMode::None;
+                continue;
             }
+            treat_as_literal = true;
         }
 
-        // If whitespace and not in quote mode, enable create new arg flag.
-        if matches!(quote_mode, QuoteMode::None) && c.is_whitespace() {
-            should_create_new_arg = true;
-            continue;
+        // In Double Quote mode
+        if let RawArgParseMode::DoubleQuote = mode {
+            if c == '"' {
+                mode = RawArgParseMode::None;
+                continue;
+            }
+            treat_as_literal = true;
+        }
+
+        // In Escaped Mode
+        if let RawArgParseMode::Escaped = mode {
+            treat_as_literal = true;
+            mode = RawArgParseMode::None
+        }
+
+        // Handle special characters
+        if !treat_as_literal {
+            if c == '\\' {
+                mode = RawArgParseMode::Escaped;
+                continue;
+            }
+
+            if c == '\'' {
+                mode = RawArgParseMode::SingleQuote;
+                continue;
+            }
+
+            if c == '"' {
+                mode = RawArgParseMode::DoubleQuote;
+                continue;
+            }
+
+            if c.is_whitespace() {
+                should_create_new_arg = true;
+                continue;
+            }
         }
 
         // Treat as literal character.
