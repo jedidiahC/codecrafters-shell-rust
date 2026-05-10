@@ -12,20 +12,14 @@ enum RawArgParseMode {
 
 // Parses the user's raw input, returning the command and arguments.
 fn parse_input(raw_input: &String) -> (String, Vec<String>) {
-    let parts: Vec<&str> = raw_input.split(" ").collect();
-
-    // We take the first text up to the first whitespace as the command
-    let command = parts[0].trim().to_string();
-
     // Get Args
     /*
      * Parse single quotes.
      * 1. Characters inside single quotes lose their meaning and are treated as normal characters.
      * 2. Consecutive white spaces within quotes are preserved.
      * 3. Quoted strings next to each other form a single argument.
+     * 4. The first arg is returned as a command.
      */
-    let raw_all_args_str = parts[1..].join(" ");
-
     let mut parsed_args: Vec<String> = Vec::new();
 
     // walk each character in raw_all_args_str, building a new set of arguments.
@@ -42,7 +36,7 @@ fn parse_input(raw_input: &String) -> (String, Vec<String>) {
     //      2a. is special character -> trigger mode
     //      2b. not special character -> treat as literal
 
-    for c in raw_all_args_str.chars() {
+    for c in raw_input.chars() {
         let mut treat_as_literal = false;
 
         // In Single Quote mode
@@ -121,8 +115,7 @@ fn parse_input(raw_input: &String) -> (String, Vec<String>) {
     }
 
     let args: Vec<String> = parsed_args.clone();
-
-    (command, args)
+    (args[0].to_string(), args[1..].to_vec())
 }
 
 // Find file path in PATH to command
@@ -242,6 +235,7 @@ fn main() {
             handle_pwd_command();
         } else if command == "cd" {
             handle_cd_command(args);
+        // Execute custom command
         } else if let Some(command_output) = run_command(&command, args) {
             print!("{}", command_output);
         } else {
